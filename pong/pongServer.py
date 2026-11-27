@@ -16,8 +16,45 @@ import threading
 # I suggest you use the sync variable in pongClient.py to determine how out of sync your two
 # clients are and take actions to resync the games
 
-HOST = "0.0.0.0"
-PORT = 5555 # Temporarily Hardcoded
+
+# Author: Ford Cull
+# Purpose: Handle an individual client's connection
+# Pre: A client has connected to the server and its socket is provided
+# Post: Client connection is closed and removed from the connected clients
+def handle_client(
+    client_socket: socket.socket,
+    client_address: tuple[str, int],
+    connected_clients: set[socket.socket],
+    clients_lock: threading.Lock
+) -> None:
+    """Handle communication with an individual client."""
+
+    print(f"Handling client {client_address}")
+
+    try:
+        while True:
+            # Wait for data from this client
+            data = client_socket.recv(1024)
+
+            # An empty message indicates that the client disconnected
+            if not data:
+                break
+
+            print(f"Received from {client_address}: {data}")
+
+    except ConnectionResetError:
+        print(f"Client {client_address} disconnected unexpectedly")
+
+    finally:
+        # Close the client socket
+        client_socket.close()
+
+        # Remove the client from the connected clients
+        with clients_lock:
+            connected_clients.remove(client_socket)
+
+        print(f"Connection closed: {client_address}")
+
 
 # Author: Ford Cull
 # Purpose: Start the server, set up a socket to accept connections, and exchange game states between clients
@@ -37,15 +74,39 @@ def start_server(host: str, port: int) -> None:
 
     print(f"Server listening on {host}:{port}")
 
+    # Track connected clients across threads
+    connected_clients: set[socket.socket] = set()
+
+    # Create a thread lock to avoid race conditions
+    clients_lock = threading.Lock()
+
     while True:
         # Wait for a client to connect
         client_socket, client_address = server.accept()
 
         print(f"Connection received from {client_address}")
 
-        # Close the connection
-        client_socket.close()
+        # Enforce two-player limit
+        with clients_lock:
+            if len(connected_clients) >= 2:
+                print("Server full. Rejecting connection.")
+                client_socket.close()
+                continue
 
+            connected_clients.add(client_socket)
+            print("Server has room. Accepting connection.")
+
+        # Create a new thread to handle this client
+        client_thread = threading.Thread(
+            target=handle_client,
+            args=(client_socket, client_address, connected_clients, clients_lock)
+        )
+
+        client_thread.start()
+
+
+HOST = "0.0.0.0"
+PORT = 5555
 
 if __name__ == "__main__":
     start_server(HOST, PORT)
