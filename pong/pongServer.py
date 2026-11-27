@@ -1,7 +1,7 @@
 # =================================================================================================
-# Contributing Authors:	    Ford Cull
-# Email Addresses:          Ford.Cull@uky.edu
-# Date:                     11/26/26
+# Contributing Authors:	    Ford Cull, John Ross Baker
+# Email Addresses:          Ford.Cull@uky.edu, Ross.Baker@uky.edu
+# Date:                     11/27/26
 # Purpose:                  File contains server-side connection for this implementation of pong
 # Misc:                     Uses TCP sockets and JSON
 # =================================================================================================
@@ -116,28 +116,67 @@ def handle_client(
 
                 print(f"Sent start message to {recipient_player} player.")
 
-        ############################################
-        # FOR DEBUGGING - REMOVE BEFORE SUBMISSION #
-        ############################################
+        # Receive and process game state updates from the client.
         while True:
             data = reader.readline()
 
+            # Stop receiving messages if the client disconnects.
             if not data:
                 break
 
             message = decode_message(data)
-            print(f"Received from {player}: {message}")
-        ############################################
+
+            if message.get("type") == "update":
+
+                # Determine which player should receive the update.
+                if player == "left":
+                    opponent = "right"
+                else:
+                    opponent = "left"
+
+                # Safely access the opponent's socket.
+                with clients_lock:
+                    opponent_socket = connected_clients.get(opponent)
+
+                # Forward the game state to the connected opponent.
+                if opponent_socket is not None:
+                    send_message(opponent_socket, message)
+
+    except OSError:
+        # Handle unexpected client disconnections.
+        print(f"Connection lost: {client_address}")
 
     finally:
         reader.close()
         client_socket.close()
 
+        # Remove the disconnected player and locate their opponent.
         with clients_lock:
             if connected_clients.get(player) is client_socket:
                 del connected_clients[player]
 
-            ready_clients.discard(player)
+            # Reset the game state when both players have disconnected.
+            if not connected_clients:
+                ready_clients.clear()
+                start_state["sent"] = False
+                start_event.clear()
+
+            if player == "left":
+                opponent = "right"
+            else:
+                opponent = "left"
+
+            opponent_socket = connected_clients.get(opponent)
+
+        # Notify the remaining player that their opponent disconnected.
+        if opponent_socket is not None:
+            try:
+                send_message(opponent_socket, {
+                    "type": "disconnect",
+                    "player": player
+                })
+            except OSError:
+                pass
 
         print(f"Connection closed: {client_address}")
 
