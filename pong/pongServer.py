@@ -2,12 +2,13 @@
 # Contributing Authors:	    Ford Cull
 # Email Addresses:          Ford.Cull@uky.edu
 # Date:                     11/26/26
-# Purpose:                  This file contains the server-side connection for this implementation of pong
-# Misc:                     -
+# Purpose:                  File contains server-side connection for this implementation of pong
+# Misc:                     Uses TCP sockets and JSON
 # =================================================================================================
 
 import socket
 import threading
+import json
 
 # Use this file to write your server logic
 # You will need to support at least two clients
@@ -18,40 +19,145 @@ import threading
 
 
 # Author: Ford Cull
+# Purpose: Send a JSON message to a connected client.
+# Pre: The client is connected to the server.
+# Post: The JSON is sent, ending with a newline.
+def send_message(client_socket: socket.socket, message: dict) -> None:
+    """Serialize and send a newline-delimited JSON message."""
+
+    data = json.dumps(message) + "\n"
+    client_socket.sendall(data.encode("utf-8"))
+
+
+# Author: Ford Cull
+# Purpose: Decode a received JSON message into a dictionary.
+# Pre: A JSON message from the client has been recieved.
+# Post: Returns the decoded JSON message as a dictionary.
+def decode_message(data: bytes) -> dict:
+    """Decode a JSON message received over the network."""
+
+    message = json.loads(data.decode("utf-8"))
+    return message
+
+
+# Author: Ford Cull
 # Purpose: Handle an individual client's connection
 # Pre: A client has connected to the server and its socket is provided
 # Post: Client connection is closed and removed from the connected clients
 def handle_client(
     client_socket: socket.socket,
     client_address: tuple[str, int],
-    connected_clients: set[socket.socket],
-    clients_lock: threading.Lock
+    player: str,
+    connected_clients: dict[str, socket.socket],
+    ready_clients: set[str],
+    clients_lock: threading.Lock,
+    start_event: threading.Event,
+    start_state: dict[str, bool]
 ) -> None:
     """Handle communication with an individual client."""
 
-    print(f"Handling client {client_address}")
+    print(f"Handling client {client_address} representing the {player} paddle.")
+
+    reader = client_socket.makefile("rb")
 
     try:
-        while True:
-            # Wait for data from this client
-            data = client_socket.recv(1024)
+        # Wait for the client's initial message.
+        data = reader.readline()
 
-            # An empty message indicates that the client disconnected
+        message = decode_message(data)
+
+        # Make sure the client sent a hello.
+        if message.get("type") != "hello":
+            print(f"{client_address} sent something that was not a hello")
+            return
+        
+        print(f"Received hello from {player} player.")
+
+        # Send the welcome message.
+        welcome_message = {
+            "type": "welcome",
+            "player": player,
+            "screen": {
+                "width": SCREEN_WIDTH,
+                "height": SCREEN_HEIGHT
+            }
+        }
+
+        send_message(client_socket, welcome_message)
+
+        print(f"Sent welcome to {player} player.")
+
+        # Register this client as ready.
+        start_recipients = None
+
+        with clients_lock:
+            ready_clients.add(player)
+
+            # If both players are ready, prepare the start messages.
+            if len(ready_clients) == 2 and not start_state["sent"]:
+                start_state["sent"] = True
+                start_recipients = list(connected_clients.items())
+                start_event.set()
+
+        # Wait for the other player to finish connecting.
+        if start_recipients is None:
+            start_event.wait()
+
+            with clients_lock:
+                game_started = (start_state["sent"] and len(ready_clients) == 2)
+
+            if not game_started:
+                return
+
+        else:
+            # Send each player their own start message.
+            for recipient_player, recipient_socket in start_recipients:
+                start_message = {
+                    "type": "start",
+                    "player": recipient_player,
+                    "sync": 0,
+                    "paddles": {
+                        "left_y": 240,
+                        "right_y": 240
+                    },
+                    "ball": {
+                        "x": 320,
+                        "y": 240,
+                        "vx": -5,
+                        "vy": 0
+                    },
+                    "score": {
+                        "left": 0,
+                        "right": 0
+                    }
+                }
+
+                send_message(recipient_socket, start_message)
+
+                print(f"Sent start message to {recipient_player} player.")
+
+        ############################################
+        # FOR DEBUGGING - REMOVE BEFORE SUBMISSION #
+        ############################################
+        while True:
+            data = reader.readline()
+
             if not data:
                 break
 
-            print(f"Received from {client_address}: {data}")
-
-    except ConnectionResetError:
-        print(f"Client {client_address} disconnected unexpectedly")
+            message = decode_message(data)
+            print(f"Received from {player}: {message}")
+        ############################################
 
     finally:
-        # Close the client socket
+        reader.close()
         client_socket.close()
 
-        # Remove the client from the connected clients
         with clients_lock:
-            connected_clients.remove(client_socket)
+            if connected_clients.get(player) is client_socket:
+                del connected_clients[player]
+
+            ready_clients.discard(player)
 
         print(f"Connection closed: {client_address}")
 
@@ -74,11 +180,14 @@ def start_server(host: str, port: int) -> None:
 
     print(f"Server listening on {host}:{port}")
 
-    # Track connected clients across threads
-    connected_clients: set[socket.socket] = set()
+    # Track connected clients and ready clients across threads
+    connected_clients: dict[str, socket.socket] = {}
+    ready_clients: set[str] = set()
 
     # Create a thread lock to avoid race conditions
     clients_lock = threading.Lock()
+    start_event = threading.Event()
+    start_state = {"sent": False}
 
     while True:
         # Wait for a client to connect
@@ -86,27 +195,50 @@ def start_server(host: str, port: int) -> None:
 
         print(f"Connection received from {client_address}")
 
-        # Enforce two-player limit
+        # Assign a player side based on connection order.
         with clients_lock:
-            if len(connected_clients) >= 2:
-                print("Server full. Rejecting connection.")
-                client_socket.close()
-                continue
+            if "left" not in connected_clients:
+                player = "left"
+            elif "right" not in connected_clients:
+                player = "right"
+            else:
+                player = None
 
-            connected_clients.add(client_socket)
-            print("Server has room. Accepting connection.")
+            if player is not None:
+                connected_clients[player] = client_socket
+
+        # Reject connections when both player slots are occupied.
+        if player is None:
+            print("Server full. Rejecting connection.")
+            client_socket.close()
+            continue
+
+        print(f"{client_address} Connected and Assigned {player} paddle.")
 
         # Create a new thread to handle this client
         client_thread = threading.Thread(
             target=handle_client,
-            args=(client_socket, client_address, connected_clients, clients_lock)
+            args=(
+                client_socket,
+                client_address,
+                player,
+                connected_clients,
+                ready_clients,
+                clients_lock,
+                start_event,
+                start_state
+            )
         )
 
         client_thread.start()
 
+# Hard Coded Constants
 
 HOST = "0.0.0.0"
 PORT = 5555
+
+SCREEN_WIDTH = 640
+SCREEN_HEIGHT = 480
 
 if __name__ == "__main__":
     start_server(HOST, PORT)

@@ -7,44 +7,70 @@
 # =================================================================================================
 
 import socket
+import json
 
-HOST = "127.0.0.1"
-PORT = 5555
+
+def receive_message(reader) -> dict | None:
+    """Receive and decode one newline-delimited JSON message."""
+
+    data = reader.readline()
+
+    if not data:
+        return None
+
+    return json.loads(data.decode("utf-8"))
+
 
 # Author: Ford Cull
 # Purpose: Connect to the Pong server and exchange test messages
 # Pre: The Pong server is running and listening on the specified host and port
 # Post: Client disconnects after the test
 def test_connection(host: str, port: int) -> None:
-    """Connect to the server and send test messages."""
+    """Connect to the server and test the PONG handshake."""
 
     client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 
     try:
-        # Establish connection with server
         client.connect((host, port))
         print(f"Connected to server at {host}:{port}")
 
-        # Send messages until the user chooses to disconnect
-        while True:
-            message = input("Enter message (or 'quit' to disconnect): ")
+        reader = client.makefile("rb")
 
-            if message.lower() == "quit":
-                break
+        # Initiate the PONG handshake.
+        hello = {"type": "hello"}
+        client.sendall((json.dumps(hello) + "\n").encode("utf-8"))
 
-            # Encode the message into bytes and send it
-            client.sendall(message.encode("utf-8"))
+        # Receive welcome.
+        welcome = receive_message(reader)
+        print(f"Received: {welcome}")
 
-    except ConnectionRefusedError:
-        print("Connection refused. Is the server running?")
+        if welcome is None or welcome.get("type") != "welcome":
+            print("Invalid welcome message.")
+            return
 
-    except OSError as error:
-        print(f"Connection error: {error}")
+        print(f"Assigned player: {welcome['player']}")
+
+        # Wait for the second player and receive start.
+        print("Waiting for another player...")
+
+        start = receive_message(reader)
+        print(f"Received: {start}")
+
+        if start is None or start.get("type") != "start":
+            print("Invalid start message.")
+            return
+
+        print("Game is ready!")
+
+        reader.close()
 
     finally:
         client.close()
         print("Disconnected from server.")
 
+
+HOST = "127.0.0.1"
+PORT = 5555
 
 if __name__ == "__main__":
     test_connection(HOST, PORT)
