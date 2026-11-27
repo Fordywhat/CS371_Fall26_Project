@@ -29,6 +29,7 @@ Message Types:
  - welcome
  - start
  - update
+ - disconnect
 
 Hello:
  - Initial message from client after connection, acknowledging the connection
@@ -98,7 +99,22 @@ Update:
   }
 }
 
-Known Bugs
-==========
-- The server doesn't work because the logic isn't yet written.
-- The game client doesn't speak to the server.
+Disconnect:
+ - Sent from the server when a player disconnects.
+ - Notifies the remaining client to end the game.
+
+{
+    "type": "disconnect",
+    "player": "left"
+}
+
+Client Responsibilities:
+Left Client: Calculate ball physics, calculate scores, left paddle
+Right Client: Display ball, display scores, right paddle
+Server: Relay game-state between clients
+
+Known Bugs and Limitations
+=========================
+- Sound effects currently play only on the left client.
+- Multiplayer gameplay has not yet been tested across separate computers.
+- Mid-game reconnection is not currently supported.
