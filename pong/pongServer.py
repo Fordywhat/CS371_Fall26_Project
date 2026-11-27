@@ -10,34 +10,14 @@ import socket
 import threading
 import json
 
+from assets.code.helperCode import *
+
 # Use this file to write your server logic
 # You will need to support at least two clients
 # You will need to keep track of where on the screen (x,y coordinates) each paddle is, the score 
 # for each player, and where the ball is, and relay that to each client
 # I suggest you use the sync variable in pongClient.py to determine how out of sync your two
 # clients are and take actions to resync the games
-
-
-# Author: Ford Cull
-# Purpose: Send a JSON message to a connected client.
-# Pre: The client is connected to the server.
-# Post: The JSON is sent, ending with a newline.
-def send_message(client_socket: socket.socket, message: dict) -> None:
-    """Serialize and send a newline-delimited JSON message."""
-
-    data = json.dumps(message) + "\n"
-    client_socket.sendall(data.encode("utf-8"))
-
-
-# Author: Ford Cull
-# Purpose: Decode a received JSON message into a dictionary.
-# Pre: A JSON message from the client has been recieved.
-# Post: Returns the decoded JSON message as a dictionary.
-def decode_message(data: bytes) -> dict:
-    """Decode a JSON message received over the network."""
-
-    message = json.loads(data.decode("utf-8"))
-    return message
 
 
 # Author: Ford Cull

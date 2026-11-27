@@ -16,8 +16,25 @@ from assets.code.helperCode import *
 # This is the main game loop.  For the most part, you will not need to modify this.  The sections
 # where you should add to the code are marked.  Feel free to change any part of this project
 # to suit your needs.
-def playGame(screenWidth:int, screenHeight:int, playerPaddle:str, client:socket.socket) -> None:
-    
+def playGame(welcome: dict, start: dict, client:socket.socket) -> None:
+    # Extract starting values from server messages
+    screenWidth = welcome["screen"]["width"]
+    screenHeight = welcome["screen"]["height"]
+    playerPaddle = welcome["player"]
+
+    # Initial game state
+    sync = start["sync"]
+
+    leftPaddle.rect.centery = start["paddles"]["left_y"]
+    rightPaddle.rect.centery = start["paddles"]["right_y"]
+
+    ball.rect.center = (start["ball"]["x"], start["ball"]["y"])
+    ball.xVel = start["ball"]["vx"]
+    ball.yVel = start["ball"]["vy"]
+
+    lScore = start["score"]["left"]
+    rScore = start["score"]["right"]
+
     # Pygame inits
     pygame.mixer.pre_init(44100, -16, 2, 2048)
     pygame.init()
@@ -145,7 +162,7 @@ def playGame(screenWidth:int, screenHeight:int, playerPaddle:str, client:socket.
         pygame.draw.rect(screen, WHITE, topWall)
         pygame.draw.rect(screen, WHITE, bottomWall)
         scoreRect = updateScore(lScore, rScore, screen, WHITE, scoreFont)
-        pygame.display.update([topWall, bottomWall, ball, leftPaddle, rightPaddle, scoreRect, winMessage])
+        pygame.display.update()
         clock.tick(60)
         
         # This number should be synchronized between you and your opponent.  If your number is larger
@@ -176,19 +193,52 @@ def joinServer(ip:str, port:str, errorLabel:tk.Label, app:tk.Tk) -> None:
     # Create a socket and connect to the server
     # You don't have to use SOCK_STREAM, use what you think is best
     client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    reader = None
 
-    # Get the required information from your server (screen width, height & player paddle, "left or "right)
+    try:
+        # Establish connection with server.
+        client.connect((ip, int(port)))
 
+        # Create buffered reader for incoming messages.
+        reader = client.makefile("rb")
 
-    # If you have messages you'd like to show the user use the errorLabel widget like so
-    errorLabel.config(text=f"Some update text. You input: IP: {ip}, Port: {port}")
-    # You may or may not need to call this, depending on how many times you update the label
-    errorLabel.update()     
+        # Send hello message.
+        hello = {
+            "type": "hello"
+        }
 
-    # Close this window and start the game with the info passed to you from the server
-    #app.withdraw()     # Hides the window (we'll kill it later)
-    #playGame(screenWidth, screenHeight, ("left"|"right"), client)  # User will be either left or right paddle
-    #app.quit()         # Kills the window
+        send_message(client, hello)
+
+        # Receive welcome message.
+        welcome = decode_message(reader.readline())
+
+        if welcome["type"] != "welcome":
+            raise ValueError("Expected welcome message.")
+
+        # Extract player assignment and screen dimensions.
+        playerPaddle = welcome["player"]
+        screenWidth = welcome["screen"]["width"]
+        screenHeight = welcome["screen"]["height"]
+
+        # Wait for start message.
+        start = decode_message(reader.readline())
+
+        if start["type"] != "start":
+            raise ValueError("Expected start message.")
+
+        # Hide the connection window and start the game.
+        app.withdraw()
+
+        playGame(welcome, start, client)
+
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        errorLabel.config(text=f"Connection error: {error}")
+        errorLabel.update()
+
+        if reader is not None:
+            reader.close()
+
+        client.close()
 
 
 # This displays the opening screen, you don't need to edit this (but may if you like)

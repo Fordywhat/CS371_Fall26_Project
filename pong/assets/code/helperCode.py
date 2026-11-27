@@ -40,3 +40,25 @@ class Ball:
         self.rect.y = self.startYpos
         self.xVel = -5 if nowGoing == "left" else 5
         self.yVel = 0
+
+
+# Author: Ford Cull
+# Purpose: Send a JSON message through a socket.
+# Pre: A conection exists.
+# Post: The JSON is sent, ending with a newline.
+def send_message(client_socket: socket.socket, message: dict) -> None:
+    """Serialize and send a newline-delimited JSON message."""
+
+    data = json.dumps(message) + "\n"
+    client_socket.sendall(data.encode("utf-8"))
+
+
+# Author: Ford Cull
+# Purpose: Decode a received JSON message into a dictionary.
+# Pre: A JSON message has been recieved.
+# Post: Returns the decoded JSON message as a dictionary.
+def decode_message(data: bytes) -> dict:
+    """Decode a JSON message received over the network."""
+
+    message = json.loads(data.decode("utf-8"))
+    return message
