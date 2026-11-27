@@ -1,6 +1,10 @@
 # You don't need to edit this file at all unless you really want to
 import pygame
 
+# Required for network communication and JSON messages.
+import socket
+import json
+
 # This draws the score to the screen
 def updateScore(lScore:int, rScore:int, screen:pygame.surface.Surface, color, scoreFont:pygame.font.Font) -> pygame.Rect:
     textSurface = scoreFont.render(f"{lScore}   {rScore}", False, color)
