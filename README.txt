@@ -15,12 +15,40 @@ Report Google Doc Link: https://docs.google.com/document/d/1l6UBhc52srgRcSJcU9rI
 Install Instructions
 ====================
 
+Python 3.12 is recommended for compatibility with Pygame 2.5.2.
+
 Run the following line to install the required libraries for this project:
 
 `pip3 install -r requirements.txt`
+or
+'py -3.12 -m pip install -r requirements.txt' if multiple python versions are installed.
 
 P.O.N.G. Protocol - Paddle Oriented Networked Gameplay Protocol
 ===============================================================
+
+Run Instructions
+====================
+SERVER:
+Navigate to the pong directory:
+cd pong
+
+Start the server:
+py -3.12 pongServer.py
+
+The server listens on port 5555.
+
+CLIENT(s):
+Navigate to the pong directory:
+cd pong
+
+Start the client:
+py -3.12 pongClient.py
+
+Repeat in a second local or remote terminal
+
+For a local game, use the IPV4 loopback address (127.0.0.1) when prompted.
+===============================================================
+
 
 Communication protocol utilizes JSON packets to fascilitate the client-server communication
 
@@ -78,6 +106,10 @@ Start:
 
 Update:
  - Sent by client to server, and server to client
+ - Contains paddle positions, ball position and velocity, scores,
+   synchronization counter, and sound event counters.
+ - The left client determines ball movement, collisions, and scores.
+ - The right client synchronizes its game state with the left client.
 
 {
   "type": "update",
@@ -96,6 +128,10 @@ Update:
   "score": {
     "left": 2,
     "right": 2
+  },
+  "sounds": {
+    "point": 4,
+    "bounce": 27
   }
 }
 
@@ -108,13 +144,8 @@ Disconnect:
     "player": "left"
 }
 
-Client Responsibilities:
+Client Responsibilities
+========================
 Left Client: Calculate ball physics, calculate scores, left paddle
 Right Client: Display ball, display scores, right paddle
 Server: Relay game-state between clients
-
-Known Bugs and Limitations
-=========================
-- Sound effects currently play only on the left client.
-- Multiplayer gameplay has not yet been tested across separate computers.
-- Mid-game reconnection is not currently supported.
