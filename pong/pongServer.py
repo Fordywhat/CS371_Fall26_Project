@@ -8,7 +8,6 @@
 
 import socket
 import threading
-import json
 
 from assets.code.helperCode import *
 
@@ -190,6 +189,8 @@ def start_server(host: str, port: int) -> None:
 
     # Create an IPv4 TCP socket
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    # Allow the server to reuse its address after a restart.
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 
     # Bind the socket to our host address and port
     server.bind((host, port))

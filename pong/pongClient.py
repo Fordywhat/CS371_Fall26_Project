@@ -68,6 +68,8 @@ def playGame(welcome: dict, start: dict, client:socket.socket, reader: BinaryIO)
 
     # Display objects
     screen = pygame.display.set_mode((screenWidth, screenHeight))
+    # Identify which player controls this game window.
+    pygame.display.set_caption(f"Pong - {playerPaddle.capitalize()} Player")
     winMessage = pygame.Rect(0,0,0,0)
     topWall = pygame.Rect(-10,0,screenWidth+20, 10)
     bottomWall = pygame.Rect(-10, screenHeight-10, screenWidth+20, 10)
@@ -340,11 +342,6 @@ def joinServer(ip:str, port:str, errorLabel:tk.Label, app:tk.Tk) -> None:
 
         if welcome["type"] != "welcome":
             raise ValueError("Expected welcome message.")
-
-        # Extract player assignment and screen dimensions.
-        playerPaddle = welcome["player"]
-        screenWidth = welcome["screen"]["width"]
-        screenHeight = welcome["screen"]["height"]
 
         # Wait for start message.
         start = decode_message(reader.readline())
