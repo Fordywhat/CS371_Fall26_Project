@@ -116,6 +116,10 @@ def playGame(welcome: dict, start: dict, client:socket.socket, reader: BinaryIO)
 
     receiveThread.start()
 
+    # Track scoring and collision sound events.
+    pointEvent = 0
+    bounceEvent = 0
+
     while True:
         # Wiping the screen
         screen.fill((0,0,0))
@@ -169,6 +173,15 @@ def playGame(welcome: dict, start: dict, client:socket.socket, reader: BinaryIO)
                 lScore = message["score"]["left"]
                 rScore = message["score"]["right"]
 
+                # Play sound effects when new sound events are received.
+                if message["sounds"]["point"] > pointEvent:
+                    pointSound.play()
+                    pointEvent = message["sounds"]["point"]
+
+                if message["sounds"]["bounce"] > bounceEvent:
+                    bounceSound.play()
+                    bounceEvent = message["sounds"]["bounce"]
+
         # =========================================================================================
 
         # Update the player paddle and opponent paddle's location on the screen
@@ -191,8 +204,7 @@ def playGame(welcome: dict, start: dict, client:socket.socket, reader: BinaryIO)
 
             # ==== Ball Logic =================================================================
 
-            # Only the left client calculates ball movement,
-            # collisions, and changes to the score.
+            # Only the left client calculates ball physics.
             if playerPaddle == "left":
                 ball.updatePos()
 
@@ -200,25 +212,30 @@ def playGame(welcome: dict, start: dict, client:socket.socket, reader: BinaryIO)
                 if ball.rect.x > screenWidth:
                     lScore += 1
                     pointSound.play()
+                    pointEvent += 1
                     ball.reset(nowGoing="left")
 
                 elif ball.rect.x < 0:
                     rScore += 1
                     pointSound.play()
+                    pointEvent += 1
                     ball.reset(nowGoing="right")
 
                 # Check for paddle collisions.
                 if ball.rect.colliderect(playerPaddleObj.rect):
                     bounceSound.play()
+                    bounceEvent += 1
                     ball.hitPaddle(playerPaddleObj.rect.center[1])
 
                 elif ball.rect.colliderect(opponentPaddleObj.rect):
                     bounceSound.play()
+                    bounceEvent += 1
                     ball.hitPaddle(opponentPaddleObj.rect.center[1])
 
                 # Check for wall collisions.
                 if ball.rect.colliderect(topWall) or ball.rect.colliderect(bottomWall):
                     bounceSound.play()
+                    bounceEvent += 1
                     ball.hitWall()
 
             # Both clients display the current ball position.
@@ -252,13 +269,11 @@ def playGame(welcome: dict, start: dict, client:socket.socket, reader: BinaryIO)
             "player": playerPaddle,
             "sync": sync,
 
-            # Current vertical positions of both paddles.
             "paddles": {
                 "left_y": leftPaddle.rect.centery,
                 "right_y": rightPaddle.rect.centery
             },
 
-            # Current position and velocity of the ball.
             "ball": {
                 "x": ball.rect.centerx,
                 "y": ball.rect.centery,
@@ -266,10 +281,15 @@ def playGame(welcome: dict, start: dict, client:socket.socket, reader: BinaryIO)
                 "vy": ball.yVel
             },
 
-            # Current score of each player.
             "score": {
                 "left": lScore,
                 "right": rScore
+            },
+
+            # Include sound event counters for sound synchronization.
+            "sounds": {
+                "point": pointEvent,
+                "bounce": bounceEvent
             }
         }
 
