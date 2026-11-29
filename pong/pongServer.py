@@ -1,7 +1,7 @@
 # =================================================================================================
 # Contributing Authors:	    Ford Cull, John Ross Baker
 # Email Addresses:          Ford.Cull@uky.edu, Ross.Baker@uky.edu
-# Date:                     11/27/26
+# Date:                     11/29/26
 # Purpose:                  File contains server-side connection for this implementation of pong
 # Misc:                     Uses TCP sockets and JSON
 # =================================================================================================
@@ -19,10 +19,11 @@ from assets.code.helperCode import *
 # clients are and take actions to resync the games
 
 
-# Author: Ford Cull
-# Purpose: Handle an individual client's connection
-# Pre: A client has connected to the server and its socket is provided
-# Post: Client connection is closed and removed from the connected clients
+# Author: Ford Cull, John Ross Baker
+# Purpose: Manage an individual client connection and relay game updates.
+# Pre: A client has connected and has been assigned a paddle.
+# Post: The connection is closed, the opponent is notified,
+#       and the server state is reset when both clients disconnect.
 def handle_client(
     client_socket: socket.socket,
     client_address: tuple[str, int],

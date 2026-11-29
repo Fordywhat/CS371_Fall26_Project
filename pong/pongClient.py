@@ -1,7 +1,7 @@
 # =================================================================================================
 # Contributing Authors: Ford Cull, John Ross Baker
 # Email Addresses:      Ford.Cull@uky.edu, Ross.Baker@uky.edu
-# Date:                 11/27/26
+# Date:                 11/29/26
 # Purpose:              Handles client-side networking, player input,
 #                       game state updates, and game rendering.
 # Misc:                     <Not Required.  Anything else you might want to include>
@@ -45,9 +45,10 @@ def receiveUpdates(reader: BinaryIO, updates: queue.Queue) -> None:
     # Notify the game loop if the server disconnects.
     updates.put({"type": "disconnect"})
 
-# This is the main game loop.  For the most part, you will not need to modify this.  The sections
-# where you should add to the code are marked.  Feel free to change any part of this project
-# to suit your needs.
+# Author: Ford Cull, John Ross Baker (modified class-provided code)
+# Purpose: Run the game loop and synchronize gameplay between clients.
+# Pre: The client has received valid welcome and start messages.
+# Post: The game displays synchronized gameplay until termination.
 def playGame(welcome: dict, start: dict, client:socket.socket, reader: BinaryIO) -> None:
     # Extract starting values from server messages
     screenWidth = welcome["screen"]["width"]
@@ -306,10 +307,11 @@ def playGame(welcome: dict, start: dict, client:socket.socket, reader: BinaryIO)
 
 
 
-# This is where you will connect to the server to get the info required to call the game loop.  Mainly
-# the screen width, height and player paddle (either "left" or "right")
-# If you want to hard code the screen's dimensions into the code, that's fine, but you will need to know
-# which client is which
+# Author: Ford Cull (modified class-provided code)
+# Purpose: Establish a connection and receive the initial game state.
+# Pre: The user has entered a server IP address and port.
+# Post: The game starts after a successful connection,
+#       or a connection error is displayed.
 def joinServer(ip:str, port:str, errorLabel:tk.Label, app:tk.Tk) -> None:
     # Purpose:      This method is fired when the join button is clicked
     # Arguments:
@@ -364,7 +366,10 @@ def joinServer(ip:str, port:str, errorLabel:tk.Label, app:tk.Tk) -> None:
         client.close()
 
 
-# This displays the opening screen, you don't need to edit this (but may if you like)
+# Author: Class-provided code
+# Purpose: Display the server connection menu.
+# Pre: The required image assets are available.
+# Post: The user can enter connection information.
 def startScreen():
     app = tk.Tk()
     app.title("Server Info")
