@@ -190,6 +190,7 @@ def start_server(host: str, port: int) -> None:
 
     # Create an IPv4 TCP socket
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+
     # Allow the server to reuse its address after a restart.
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 
@@ -207,6 +208,8 @@ def start_server(host: str, port: int) -> None:
 
     # Create a thread lock to avoid race conditions
     clients_lock = threading.Lock()
+
+    # Create an event to signal when the game can start
     start_event = threading.Event()
     start_state = {"sent": False}
 

@@ -4,7 +4,6 @@
 # Date:                 11/29/26
 # Purpose:              Handles client-side networking, player input,
 #                       game state updates, and game rendering.
-# Misc:                     <Not Required.  Anything else you might want to include>
 # =================================================================================================
 
 import pygame
@@ -148,7 +147,6 @@ def playGame(welcome: dict, start: dict, client:socket.socket, reader: BinaryIO)
         # Feel free to change when the score is updated to suit your needs/requirements
         
         
-        # Process all pending game state updates.
         # Process all pending game state updates.
         while not updates.empty():
             message = updates.get_nowait()
@@ -314,11 +312,12 @@ def playGame(welcome: dict, start: dict, client:socket.socket, reader: BinaryIO)
 #       or a connection error is displayed.
 def joinServer(ip:str, port:str, errorLabel:tk.Label, app:tk.Tk) -> None:
     # Purpose:      This method is fired when the join button is clicked
-    # Arguments:
-    # ip            A string holding the IP address of the server
-    # port          A string holding the port the server is using
-    # errorLabel    A tk label widget, modify it's text to display messages to the user (example below)
-    # app           The tk window object, needed to kill the window
+    # Arguments:    
+    #               ip            A string holding the IP address of the server
+    #               port          A string holding the port the server is using
+    #               errorLabel    A tk label widget, modify it's text to display 
+    #                             messages to the user (example below)
+    #               app           The tk window object, needed to kill the window
     
     # Create a socket and connect to the server
     # You don't have to use SOCK_STREAM, use what you think is best

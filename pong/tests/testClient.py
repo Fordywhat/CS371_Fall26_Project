@@ -3,7 +3,7 @@
 # Email Addresses:          Ford.Cull@uky.edu
 # Date:                     11/26/26
 # Purpose:                  Test client server connections without the overhead of the game
-# Misc:                     -
+# Misc:                     Can connect to the server and exchange hello/welcome/start messages
 # =================================================================================================
 
 import socket

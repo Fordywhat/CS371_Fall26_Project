@@ -3,8 +3,8 @@ Contact Info
 
 Group Members & Email Addresses:
 
-    Ford Cull, ford.cull@uky.edu
-    John Ross Baker, jrba304@uky.edu
+    Ford Cull, Ford.Cull@uky.edu
+    John Ross Baker, Ross.Baker@uky.edu
 
 Versioning
 ==========
@@ -23,11 +23,9 @@ Run the following line to install the required libraries for this project:
 or
 'py -3.12 -m pip install -r requirements.txt' if multiple python versions are installed.
 
-P.O.N.G. Protocol - Paddle Oriented Networked Gameplay Protocol
-===============================================================
-
 Run Instructions
 ====================
+
 SERVER:
 Navigate to the pong directory:
 cd pong
@@ -47,8 +45,10 @@ py -3.12 pongClient.py
 Repeat in a second local or remote terminal
 
 For a local game, use the IPV4 loopback address (127.0.0.1) when prompted.
-===============================================================
 
+===============================================================
+P.O.N.G. Protocol - Paddle Oriented Networked Gameplay Protocol
+===============================================================
 
 Communication protocol utilizes JSON packets to fascilitate the client-server communication
 
